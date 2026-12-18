@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HealthCare - Our Doctors</title>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root { --primary: #4A90E2; --primary-hover: #3a7bc8; --success: #50C878; --danger: #ef4444; --bg-gray: #f9fafb; --text-main: #1f2937; --text-muted: #6b7280; --border: #d1d5db; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+        body { background-color: var(--bg-gray); color: var(--text-main); min-height: 100vh; }
+        nav { background: white; box-shadow: 0 1px 2px rgba(0,0,0,0.05); height: 64px; display: flex; align-items: center; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; width: 100%; }
+        .nav-content { display: flex; justify-content: space-between; align-items: center; }
+        .nav-left { display: flex; align-items: center; gap: 16px; }
+        .btn-back { display: flex; align-items: center; gap: 8px; background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 14px; transition: color 0.2s; }
+        .btn-back:hover { color: var(--text-main); }
+        .logo { color: var(--primary); font-size: 24px; font-weight: bold; }
+        .user-info { display: flex; align-items: center; gap: 8px; color: var(--text-main); font-size: 14px; }
+        main { padding: 40px 0; }
+        .header-section { margin-bottom: 32px; }
+        .header-section h2 { font-size: 30px; margin-bottom: 8px; }
+        .filter-section { margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+        .filter-input-wrap { flex: 1; min-width: 240px; max-width: 440px; }
+        .filter-section label { display: block; margin-bottom: 8px; font-weight: 500; color: #374151; }
+        select, input[type="text"] { width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; background: white; font-size: 15px; outline: none; }
+        select:focus, input[type="text"]:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(74, 144, 226, 0.2); }
+        .btn-filter { padding: 10px 18px; background: var(--primary); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 15px; }
+        .btn-filter:hover { background: var(--primary-hover); }
+        .btn-clear { padding: 10px 16px; background: white; color: var(--text-muted); border: 1px solid var(--border); border-radius: 8px; text-decoration: none; font-weight: 500; font-size: 15px; }
+        .btn-clear:hover { background: #f3f4f6; color: var(--text-main); }
+        .specialty-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+        .chip { padding: 6px 14px; border-radius: 9999px; border: 1px solid var(--border); background: white; color: var(--text-muted); text-decoration: none; font-size: 13px; font-weight: 500; transition: all 0.2s; }
+        .chip:hover { border-color: var(--primary); color: var(--primary); }
+        .chip.active { background: var(--primary); border-color: var(--primary); color: white; }
+        .doctor-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px; }
+        .doctor-card { background: white; padding: 24px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); text-align: center; transition: box-shadow 0.2s; }
+        .doctor-card:hover { box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+        .avatar { width: 128px; height: 128px; border-radius: 50%; object-fit: cover; margin: 0 auto 16px; }
+        .doc-name { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+        .doc-spec { color: var(--text-muted); margin-bottom: 16px; }
+        .availability-badge { display: inline-block; padding: 4px 16px; border-radius: 20px; font-size: 14px; font-weight: 500; margin-bottom: 20px; }
+        .status-available { background: rgba(80, 200, 120, 0.1); color: var(--success); }
+        .status-unavailable { background: #fee2e2; color: var(--danger); }
+        .btn-book { width: 100%; padding: 10px; border-radius: 8px; border: none; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        .btn-book.enabled { background: var(--primary); color: white; text-decoration: none; display: inline-block; }
+        .btn-book.enabled:hover { background: var(--primary-hover); }
+        .btn-book.disabled { background: #e5e7eb; color: #9ca3af; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="container nav-content">
+            <div class="nav-left">
+                <button class="btn-back" onclick="location.href='{% url 'patient_dashboard' %}'">
+                    <i data-lucide="arrow-left" style="width: 20px;"></i><span>Back</span>
+                </button>
+                <h1 class="logo">HealthCare</h1>
+            </div>
+            <div class="user-info"><i data-lucide="user" style="width: 20px;"></i><span>{{ request.user.first_name }} {{ request.user.last_name }}</span></div>
+        </div>
+    </nav>
+    <main class="container">
+        <div class="header-section">
+            <h2>Our Doctors</h2>
+            <p>Find and book appointments</p>
+        </div>
+        
+        <form method="GET" action="{% url 'doctor_listing' %}">
+            <div class="filter-section">
+                <div class="filter-input-wrap">
+                    <label for="doctor-search">Search Doctors</label>
+                    <input type="text" id="doctor-search" name="q" placeholder="Search by name or specialization (e.g. Mehta, Cardiologist)" value="{{ search_query }}">
+                </div>
+                {% if selected_specialization %}
+                <input type="hidden" name="specialization" value="{{ selected_specialization }}">
+                {% endif %}
+                <button type="submit" class="btn-filter">Search</button>
+                {% if search_query or selected_specialization %}
+                <a href="{% url 'doctor_listing' %}" class="btn-clear">Clear</a>
+                {% endif %}
+            </div>
+        </form>
+
+        {% if specializations %}
+        <div class="specialty-chips">
+            <a href="{% url 'doctor_listing' %}" class="chip {% if not selected_specialization %}active{% endif %}">All</a>
+            {% for spec in specializations %}
+            <a href="{% url 'doctor_listing' %}?specialization={{ spec|urlencode }}" class="chip {% if selected_specialization == spec %}active{% endif %}">{{ spec }}</a>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="doctor-grid">
+            {% for doctor in doctors %}
+                <div class="doctor-card">
+                    <img src="https://ui-avatars.com/api/?name={{ doctor.user.first_name }}+{{ doctor.user.last_name }}&background=4A90E2&color=fff&size=200" alt="Dr. {{ doctor.user.last_name }}" class="avatar">
+                    <h3 class="doc-name">Dr. {{ doctor.user.last_name }}</h3>
+                    <p class="doc-spec">{{ doctor.specialization }}</p>
+                    {% if doctor.status == 'Active' %}
+                    <div class="availability-badge status-available">Available</div>
+                    <a href="{% url 'appointment_booking' doctor.user.id %}" class="btn-book enabled">Book Appointment</a>
+                    {% else %}
+                    <div class="availability-badge status-unavailable">Not Available</div>
+                    <button class="btn-book disabled" disabled>Not Available</button>
+                    {% endif %}
+                </div>
+            {% empty %}
+                <p>No doctors found matching your criteria.</p>
+            {% endfor %}
+        </div>
+    </main>
+    {% include 'partials/patient_chatbot.html' %}
+
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+</html>

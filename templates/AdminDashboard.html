@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard</title>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root { --primary: #4A90E2; --primary-dark: #3a7bc8; --bg-gray: #f9fafb; --border: #e5e7eb; --text-main: #1f2937; --text-muted: #6b7280; --success: #50C878; --danger: #ef4444; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background-color: var(--bg-gray); display: flex; height: 100vh; overflow: hidden; }
+        .sidebar { width: 256px; background: white; box-shadow: 4px 0 10px rgba(0,0,0,0.05); display: flex; flex-direction: column; z-index: 10; }
+        .sidebar-header { padding: 24px; font-size: 24px; color: var(--primary); font-weight: bold; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 24px; cursor: pointer; border: none; background: none; width: 100%; text-align: left; color: var(--text-main); font-size: 16px; transition: 0.2s; }
+        .nav-item:hover { background: #f3f4f6; }
+        .nav-item.active { background: var(--primary); color: white; }
+        .logout-container { margin-top: auto; padding: 24px; }
+        .btn-logout { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border-radius: 8px; border: none; background: none; color: var(--text-muted); cursor: pointer; }
+        .btn-logout:hover { background: #fee2e2; color: #ef4444; }
+        .main-content { flex: 1; overflow-y: auto; padding: 32px; }
+        .section { display: none; }
+        .section.active { display: block; }
+        h2 { font-size: 30px; margin-bottom: 32px; color: var(--text-main); }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; margin-bottom: 32px; }
+        .stat-card { background: white; padding: 24px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .stat-card p:first-child { color: var(--text-muted); margin-bottom: 8px; }
+        .stat-card p:last-child { font-size: 30px; font-weight: bold; }
+        .table-container { background: white; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); overflow: hidden; }
+        .table-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #f9fafb; padding: 12px 24px; text-align: left; color: var(--text-muted); font-size: 14px; }
+        td { padding: 16px 24px; border-bottom: 1px solid var(--border); font-size: 14px; vertical-align: top; }
+        select.badge { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; border: none; cursor: pointer; outline: none; appearance: none; text-align: center; }
+        .badge-success { background: #d1fae5; color: #065f46; }
+        .badge-pending { background: #fef3c7; color: #92400e; }
+        .badge-danger { background: #fee2e2; color: #991b1b; }
+        .btn-add { background: var(--primary); color: white; border: none; padding: 10px 20px; border-radius: 8px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-header">Admin Panel</div>
+        <nav>
+            <button class="nav-item active" onclick="switchSection('dashboard', this)"><i data-lucide="layout-dashboard"></i> Dashboard</button>
+            <button class="nav-item" onclick="switchSection('doctors', this)"><i data-lucide="user-cog"></i> Doctors</button>
+            <button class="nav-item" onclick="switchSection('patients', this)"><i data-lucide="users"></i> Patients</button>
+            <button class="nav-item" onclick="switchSection('appointments', this)"><i data-lucide="calendar"></i> Appointments</button>
+            <button class="nav-item" onclick="switchSection('reports', this)"><i data-lucide="file-text"></i> Reports</button>
+        </nav>
+        <div class="logout-container">
+            <form method="POST" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn-logout"><i data-lucide="log-out"></i> Logout</button>
+            </form>
+        </div>
+    </div>
+    <div class="main-content">
+        <div id="dashboard" class="section active">
+            <h2>Dashboard Overview</h2>
+            <div class="stats-grid">
+                <div class="stat-card"><p>Total Patients</p><p>{{ stats.patients_count }}</p></div>
+                <div class="stat-card"><p>Total Doctors</p><p>{{ stats.doctors_count }}</p></div>
+                <div class="stat-card"><p>Total Appointments</p><p>{{ stats.total_appointments }}</p></div>
+            </div>
+            <div class="table-container">
+                <div class="table-header"><h3>Recent Appointments</h3></div>
+                <table>
+                    <thead><tr><th>Patient</th><th>Doctor</th><th>Date</th><th>Time</th><th>Status</th></tr></thead>
+                    <tbody>
+                        {% for app in appointments|slice:":5" %}
+                        <tr>
+                            <td>{{ app.patient.first_name }} {{ app.patient.last_name }}</td>
+                            <td>Dr. {{ app.doctor.last_name }}</td>
+                            <td>{{ app.date }}</td>
+                            <td>{{ app.time }}</td>
+                            <td><span class="badge {% if app.status == 'Confirmed' %}badge-success{% elif app.status == 'Pending' %}badge-pending{% else %}badge-danger{% endif %}">{{ app.status }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div id="doctors" class="section">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px;">
+                <h2 style="margin-bottom: 0;">Manage Doctors</h2>
+                <button class="btn-add" onclick="document.getElementById('add-doctor-modal').style.display='flex'"><i data-lucide="plus"></i> Add Doctor</button>
+            </div>
+            <div class="table-container">
+                <table>
+                    <thead><tr><th>Name</th><th>Specialization</th><th>Status</th></tr></thead>
+                    <tbody>
+                        {% for doc in doctors %}
+                        <tr>
+                            <td>Dr. {{ doc.user.last_name }}</td>
+                            <td>{{ doc.specialization }}</td>
+                            <td>
+                                <form method="POST" action="{% url 'update_doctor_status' doc.id %}" style="display:inline;">
+                                    {% csrf_token %}
+                                    <select name="status" class="badge {% if doc.status == 'Active' %}badge-success{% else %}badge-danger{% endif %}" onchange="this.form.submit()">
+                                        <option value="Active" {% if doc.status == 'Active' %}selected{% endif %}>Active</option>
+                                        <option value="Inactive" {% if doc.status == 'Inactive' %}selected{% endif %}>Inactive</option>
+                                    </select>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div id="patients" class="section">
+            <h2>Manage Patients</h2>
+            <div class="table-container">
+                <table>
+                    <thead><tr><th>Name</th><th>Email</th><th>Role</th></tr></thead>
+                    <tbody>
+                        {% for pat in patients %}
+                        <tr>
+                            <td>{{ pat.user.first_name }} {{ pat.user.last_name }}</td>
+                            <td>{{ pat.user.email }}</td>
+                            <td>Patient</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div id="appointments" class="section">
+            <h2>Manage Appointments</h2>
+            <div class="table-container">
+                <table>
+                    <thead><tr><th>Patient</th><th>Doctor</th><th>Date</th><th>Time</th><th>Status</th></tr></thead>
+                    <tbody>
+                        {% for app in appointments %}
+                        <tr>
+                            <td>{{ app.patient.first_name }} {{ app.patient.last_name }}</td>
+                            <td>Dr. {{ app.doctor.last_name }}</td>
+                            <td>{{ app.date }}</td>
+                            <td>{{ app.time }}</td>
+                            <td>
+                                <form method="POST" action="{% url 'update_appointment_status' app.id %}" style="display:inline;" id="status-form-{{ app.id }}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="status_reason" id="reason-{{ app.id }}" value="">
+                                    <select name="status" class="badge {% if app.status == 'Confirmed' %}badge-success{% elif app.status == 'Pending' %}badge-pending{% else %}badge-danger{% endif %}" onchange="handleStatusChange(this, '{{ app.id }}', '{{ app.status }}')">
+                                        <option value="Pending" {% if app.status == 'Pending' %}selected{% endif %}>Pending</option>
+                                        <option value="Confirmed" {% if app.status == 'Confirmed' %}selected{% endif %}>Confirmed</option>
+                                        <option value="Cancelled" {% if app.status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+                                    </select>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div id="reports" class="section">
+            <div style="margin-bottom: 32px;">
+                <h2>Generate Reports</h2>
+                <p style="color: var(--text-muted);">Download detailed PDF reports for different system modules with one click.</p>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-card" style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px;">
+                    <div style="background: #e0f2fe; color: var(--primary); padding: 16px; border-radius: 50%;">
+                        <i data-lucide="users" style="width: 32px; height: 32px;"></i>
+                    </div>
+                    <div>
+                        <h3 style="font-size: 18px; margin-bottom: 4px; color: var(--text-main);">Patients Report</h3>
+                        <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 16px;">Comprehensive list of all registered patients.</p>
+                    </div>
+                    <button class="btn-add" style="width: 100%; justify-content: center;" onclick="window.location.href='{% url 'download_patients_pdf' %}'">
+                        <i data-lucide="download"></i> Download PDF
+                    </button>
+                </div>
+
+                <div class="stat-card" style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px;">
+                    <div style="background: #d1fae5; color: var(--success); padding: 16px; border-radius: 50%;">
+                        <i data-lucide="user-cog" style="width: 32px; height: 32px;"></i>
+                    </div>
+                    <div>
+                        <h3 style="font-size: 18px; margin-bottom: 4px; color: var(--text-main);">Doctors Report</h3>
+                        <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 16px;">Detailed directory of doctors and specializations.</p>
+                    </div>
+                    <button class="btn-add" style="width: 100%; justify-content: center; background: var(--success);" onclick="window.location.href='{% url 'download_doctors_pdf' %}'">
+                        <i data-lucide="download"></i> Download PDF
+                    </button>
+                </div>
+
+                <div class="stat-card" style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px;">
+                    <div style="background: #fef3c7; color: #d97706; padding: 16px; border-radius: 50%;">
+                        <i data-lucide="calendar" style="width: 32px; height: 32px;"></i>
+                    </div>
+                    <div>
+                        <h3 style="font-size: 18px; margin-bottom: 4px; color: var(--text-main);">Appointments Report</h3>
+                        <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 16px;">Complete record of all system appointments.</p>
+                    </div>
+                    <button class="btn-add" style="width: 100%; justify-content: center; background: #d97706;" onclick="window.location.href='{% url 'download_appointments_pdf' %}'">
+                        <i data-lucide="download"></i> Download PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Add Doctor Modal (Basic implementation) -->
+    <div id="add-doctor-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); justify-content:center; align-items:center; z-index:1000;">
+        <div style="background:white; padding:32px; border-radius:12px; width:400px;">
+            <h3 style="margin-bottom:16px;">Add New Doctor</h3>
+            <form method="POST" action="{% url 'add_doctor' %}">
+                {% csrf_token %}
+                <div style="margin-bottom:12px;"><input style="width:100%; padding:8px;" type="text" name="first_name" placeholder="First Name" required></div>
+                <div style="margin-bottom:12px;"><input style="width:100%; padding:8px;" type="text" name="last_name" placeholder="Last Name" required></div>
+                <div style="margin-bottom:12px;"><input style="width:100%; padding:8px;" type="email" name="email" placeholder="Email" required></div>
+                <div style="margin-bottom:16px;"><input style="width:100%; padding:8px;" type="text" name="specialization" placeholder="Specialization" required></div>
+                <div style="display:flex; justify-content:flex-end; gap:8px;">
+                    <button type="button" onclick="document.getElementById('add-doctor-modal').style.display='none'" style="padding:8px 16px; border:none; background:#e5e7eb; border-radius:8px; cursor:pointer;">Cancel</button>
+                    <button type="submit" style="padding:8px 16px; border:none; background:var(--primary); color:white; border-radius:8px; cursor:pointer;">Add</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Status Reason Modal -->
+    <div id="status-reason-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); justify-content:center; align-items:center; z-index:1000;">
+        <div style="background:white; padding:32px; border-radius:12px; width:400px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+            <h3 style="margin-bottom:16px;">Provide a Reason</h3>
+            <p style="margin-bottom:16px; color:var(--text-muted); font-size:14px;">Please provide a reason for changing the status to <span id="modal-status-text" style="font-weight:bold;"></span>.</p>
+            <textarea id="modal-reason-input" style="width:100%; padding:12px; border-radius:8px; border:1px solid var(--border); margin-bottom:16px; min-height:80px; font-family:inherit;" placeholder="Enter reason here..."></textarea>
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+                <button type="button" onclick="cancelStatusChange()" style="padding:8px 16px; border:none; background:#e5e7eb; border-radius:8px; cursor:pointer;">Cancel</button>
+                <button type="button" onclick="confirmStatusChange()" style="padding:8px 16px; border:none; background:var(--primary); color:white; border-radius:8px; cursor:pointer;">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function switchSection(id, btn) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            btn.classList.add('active');
+        }
+        let pendingStatusChange = null;
+
+        function handleStatusChange(selectElement, appId, oldStatus) {
+            const newStatus = selectElement.value;
+            if (newStatus === 'Cancelled' || newStatus === 'Pending') {
+                pendingStatusChange = { select: selectElement, appId: appId, oldStatus: oldStatus, newStatus: newStatus };
+                document.getElementById('modal-status-text').innerText = newStatus;
+                document.getElementById('modal-reason-input').value = '';
+                document.getElementById('status-reason-modal').style.display = 'flex';
+            } else {
+                document.getElementById('status-form-' + appId).submit();
+            }
+        }
+
+        function cancelStatusChange() {
+            if (pendingStatusChange) {
+                pendingStatusChange.select.value = pendingStatusChange.oldStatus;
+                pendingStatusChange = null;
+            }
+            document.getElementById('status-reason-modal').style.display = 'none';
+        }
+
+        function confirmStatusChange() {
+            if (pendingStatusChange) {
+                const reason = document.getElementById('modal-reason-input').value.trim();
+                if (!reason) {
+                    alert('Reason is required.');
+                    return;
+                }
+                document.getElementById('reason-' + pendingStatusChange.appId).value = reason;
+                document.getElementById('status-form-' + pendingStatusChange.appId).submit();
+            }
+        }
+        lucide.createIcons();
+    </script>
+</body>
+</html>

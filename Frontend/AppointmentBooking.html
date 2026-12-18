@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HealthCare - Book Appointment</title>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root { 
+            --primary: #4A90E2; 
+            --primary-hover: #3a7bc8; 
+            --bg-gray: #f9fafb; 
+            --text-main: #1f2937; 
+            --text-muted: #6b7280; 
+            --border: #d1d5db;
+            --success: #10b981; 
+            --danger: #ef4444;  
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+        body { background-color: var(--bg-gray); color: var(--text-main); min-height: 100vh; }
+        nav { background: white; box-shadow: 0 1px 2px rgba(0,0,0,0.05); height: 64px; display: flex; align-items: center; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; width: 100%; }
+        .form-container { max-width: 600px; margin: 0 auto; }
+        .nav-content { display: flex; justify-content: space-between; align-items: center; }
+        .nav-left { display: flex; align-items: center; gap: 16px; }
+        .btn-back { display: flex; align-items: center; gap: 8px; background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 14px; }
+        .logo { color: var(--primary); font-size: 24px; font-weight: bold; }
+        
+        main { padding: 40px 0; }
+        .header-section { margin-bottom: 24px; text-align: center; }
+        .card { background: white; padding: 32px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        
+        /* Doctor Display Style */
+        .selected-doctor-card {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 16px;
+            background: #f0f7ff;
+            border: 1px solid #cce3fd;
+            border-radius: 12px;
+            margin-bottom: 24px;
+        }
+        .doc-icon {
+            background: var(--primary);
+            color: white;
+            padding: 12px;
+            border-radius: 50%;
+            display: flex;
+        }
+        .doc-info h3 { font-size: 18px; color: var(--text-main); }
+        .doc-info p { font-size: 14px; color: var(--primary); font-weight: 500; }
+
+        .form-group { margin-bottom: 24px; }
+        label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 600; color: var(--text-main); }
+        
+        /* Updated to include textarea */
+        input[type="date"], textarea { 
+            width: 100%; 
+            padding: 12px 16px; 
+            border: 1px solid var(--border); 
+            border-radius: 8px; 
+            font-size: 16px; 
+            outline: none;
+            font-family: inherit;
+        }
+        input[type="date"]:focus, textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(74, 144, 226, 0.2);
+        }
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+        
+        .time-slot-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 10px;
+        }
+        .time-slot-btn {
+            padding: 12px 5px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: white;
+        }
+        .time-slot-btn.available { color: var(--success); border-color: var(--success); }
+        .time-slot-btn.available:hover { background: #ecfdf5; }
+        .time-slot-btn.selected { background: var(--success) !important; color: white !important; }
+        .time-slot-btn.booked { background: #fee2e2; color: var(--danger); border-color: #fca5a5; cursor: not-allowed; opacity: 0.6; text-decoration: line-through; }
+
+        .btn-primary { width: 100%; background: var(--primary); color: white; padding: 14px; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 10px; transition: background 0.2s; }
+        .btn-primary:hover { background: var(--primary-hover); }
+
+        .slot-legend { display: flex; gap: 12px; margin-top: 12px; font-size: 11px; color: var(--text-muted); }
+        .legend-item { display: flex; align-items: center; gap: 4px; }
+        .legend-box { width: 10px; height: 10px; border-radius: 2px; }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="container nav-content">
+            <div class="nav-left">
+                <button class="btn-back" onclick="history.back()">
+                    <i data-lucide="arrow-left" style="width: 18px;"></i><span>Back to Search</span>
+                </button>
+                <h1 class="logo">HealthCare</h1>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="form-container">
+            <div class="header-section">
+                <h2>Complete Your Booking</h2>
+            </div>
+
+            <div class="card">
+                <div class="selected-doctor-card">
+                    <div class="doc-icon"><i data-lucide="stethoscope"></i></div>
+                    <div class="doc-info">
+                        <h3 id="display-doc-name">Loading Doctor...</h3>
+                        <p id="display-doc-specialty"></p>
+                    </div>
+                </div>
+
+                <form id="booking-form">
+                    <div class="form-group">
+                        <label for="appointment-date">1. Choose Date</label>
+                        <input type="date" id="appointment-date" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>2. Available Time Slots</label>
+                        <div class="time-slot-grid" id="time-slots-container"></div>
+                        
+                        <div class="slot-legend">
+                            <div class="legend-item"><div class="legend-box" style="border:1px solid var(--success)"></div> Available</div>
+                            <div class="legend-item"><div class="legend-box" style="background:#fee2e2"></div> Booked</div>
+                            <div class="legend-item"><div class="legend-box" style="background:var(--success)"></div> Selected</div>
+                        </div>
+                        <input type="hidden" id="selected-time">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="appointment-reason">3. Reason for Visit (Optional)</label>
+                        <textarea id="appointment-reason" placeholder="Briefly describe your symptoms or reason for the appointment..."></textarea>
+                    </div>
+
+                    <button type="submit" class="btn-primary">Confirm Appointment</button>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Static data for demonstration (In Django, this comes from the DB)
+        const doctors = [
+            { id: "1", name: "Dr. Sarah Johnson", specialty: "Cardiologist" },
+            { id: "2", name: "Dr. Michael Chen", specialty: "Dermatologist" },
+            { id: "3", name: "Dr. Emily Brown", specialty: "General Physician" },
+            { id: "5", name: "Dr. Lisa Anderson", specialty: "Pediatrician" },
+            { id: "6", name: "Dr. Robert Martinez", specialty: "Neurologist" }
+        ];
+
+        // 1. Identify selected doctor from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const selectedId = urlParams.get('docId');
+        const doctor = doctors.find(d => d.id === selectedId) || doctors[0]; // Fallback to first if none
+        
+        const timeSlotsData = [
+            { time: "09:00 AM", value: "09:00", isBooked: false },
+            { time: "10:00 AM", value: "10:00", isBooked: false },
+            { time: "11:00 AM", value: "11:00", isBooked: false },
+            { time: "01:00 PM", value: "13:00", isBooked: false },
+            { time: "02:00 PM", value: "14:00", isBooked: false },
+            { time: "03:00 PM", value: "15:00", isBooked: false },
+            { time: "04:00 PM", value: "16:00", isBooked: false },
+            { time: "05:00 PM", value: "17:00", isBooked: false }
+        ];
+
+        // 2. Update UI with doctor details
+        document.getElementById('display-doc-name').textContent = doctor.name;
+        document.getElementById('display-doc-specialty').textContent = doctor.specialty;
+
+        // 3. Render Time Slots
+        const timeContainer = document.getElementById('time-slots-container');
+        timeContainer.innerHTML = timeSlotsData.map(slot => `
+            <button type="button" 
+                class="time-slot-btn ${slot.isBooked ? 'booked' : 'available'}" 
+                ${slot.isBooked ? 'disabled' : `onclick="selectTime('${slot.value}', this)"`}>
+                ${slot.time}
+            </button>
+        `).join('');
+
+        function selectTime(time, btn) {
+            document.querySelectorAll('.time-slot-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            document.getElementById('selected-time').value = time;
+        }
+
+        // 4. Date restrictions
+        document.getElementById('appointment-date').setAttribute('min', new Date().toISOString().split("T")[0]);
+
+        // 5. Submit
+        document.getElementById('booking-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const time = document.getElementById('selected-time').value;
+            const reason = document.getElementById('appointment-reason').value; // Capture reason
+            
+            if(!time) return alert("Please select a time slot");
+            
+            let successMessage = `Success! Appointment confirmed with ${doctor.name} at ${time}.`;
+            if (reason) {
+                successMessage += `\nReason noted: ${reason}`;
+            }
+
+            alert(successMessage);
+            window.location.href = 'PatientDashboard.html';
+        });
+
+        lucide.createIcons();
+    </script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Appointment System</title>
+    
+    <style>
+        :root {
+            --primary: #4A90E2;
+            --primary-hover: #3a7bc8;
+            --bg-gray: #f9fafb;
+            --text-main: #1f2937;
+            --text-muted: #4b5563;
+            --border: #d1d5db;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg-gray); display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 1rem; }
+        .login-card { background: white; width: 100%; max-width: 448px; padding: 2rem; border-radius: 0.5rem; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+        .header { text-align: center; margin-bottom: 2rem; }
+        .header h1 { font-size: 1.875rem; color: var(--primary); margin-bottom: 0.5rem; }
+        .header p { color: var(--text-muted); }
+        .tabs { display: flex; border-bottom: 1px solid #e5e7eb; margin-bottom: 1.5rem; }
+        .tab { flex: 1; padding: 0.75rem 0; text-align: center; cursor: pointer; background: none; border: none; color: #6b7280; font-size: 1rem; transition: all 0.2s; border-bottom: 2px solid transparent; }
+        .tab.active { border-bottom-color: var(--primary); color: var(--primary); }
+        .form-group { margin-bottom: 1rem; }
+        label { display: block; color: #374151; margin-bottom: 0.5rem; font-size: 0.875rem; }
+        input { width: 100%; padding: 0.5rem 1rem; border: 1px solid var(--border); border-radius: 0.5rem; font-size: 1rem; outline: none; transition: ring 0.2s; }
+        input:focus { ring: 2px solid var(--primary); border-color: var(--primary); box-shadow: 0 0 0 2px rgba(74, 144, 226, 0.2); }
+        .btn-submit { width: 100%; background-color: var(--primary); color: white; padding: 0.75rem; border-radius: 0.5rem; border: none; font-weight: 500; cursor: pointer; margin-bottom: 0.75rem; margin-top: 0.5rem; transition: background 0.2s; }
+        .btn-submit:hover { background-color: var(--primary-hover); }
+        .btn-toggle { width: 100%; background-color: white; color: var(--primary); padding: 0.75rem; border: 1px solid var(--primary); border-radius: 0.5rem; font-weight: 500; cursor: pointer; transition: background 0.2s; }
+        .btn-toggle:hover { background-color: #f9fafb; }
+        
+        /* Hide Name, Phone, and Confirm Password by default */
+        #name-group, #phone-group, #confirm-password-group { display: none; }
+        
+        /* Show them when the card has the 'register-mode' class */
+        .register-mode #name-group,
+        .register-mode #phone-group,
+        .register-mode #confirm-password-group { display: block; }
+    </style>
+</head>
+<body>
+    <div class="login-card" id="card-container">
+        <div class="header">
+            <h1>HealthCare Portal</h1>
+            <p>Manage your appointments</p>
+        </div>
+        <div class="tabs">
+            <button class="tab active" id="tab-patient">Patient</button>
+            <button class="tab" id="tab-doctor">Doctor</button>
+            <button class="tab" id="tab-admin">Admin</button>
+        </div>
+        <form id="auth-form">
+            
+            <div class="form-group" id="name-group">
+                <label for="name">Full Name</label>
+                <input type="text" id="name" placeholder="Enter your full name">
+            </div>
+            
+            <div class="form-group" id="phone-group">
+                <label for="phone">Phone Number</label>
+                <input type="tel" id="phone" placeholder="Enter your phone number">
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" placeholder="Enter your email" required>
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" placeholder="Enter your password" required>
+            </div>
+            <div class="form-group" id="confirm-password-group">
+                <label for="confirm_password">Confirm Password</label>
+                <input type="password" id="confirm_password" placeholder="Confirm your password">
+            </div>
+            <button type="submit" class="btn-submit" id="submit-btn">Login</button>
+            <button type="button" class="btn-toggle" id="toggle-mode-btn">New user? Register</button>
+        </form>
+    </div>
+
+    <script>
+        let activeTab = 'patient';
+        let isRegister = false;
+
+        const tabPatient = document.getElementById('tab-patient');
+        const tabDoctor = document.getElementById('tab-doctor');
+        const tabAdmin = document.getElementById('tab-admin');
+        const cardContainer = document.getElementById('card-container');
+        const authForm = document.getElementById('auth-form');
+        const submitBtn = document.getElementById('submit-btn');
+        const toggleBtn = document.getElementById('toggle-mode-btn');
+        
+        // Input fields that need their "required" status toggled
+        const nameInput = document.getElementById('name');
+        const phoneInput = document.getElementById('phone');
+        const confirmPassInput = document.getElementById('confirm_password');
+
+        function setTab(tab) {
+            activeTab = tab;
+            tabPatient.classList.remove('active');
+            tabDoctor.classList.remove('active');
+            tabAdmin.classList.remove('active');
+            
+            if (tab === 'patient') tabPatient.classList.add('active');
+            else if (tab === 'doctor') tabDoctor.classList.add('active');
+            else tabAdmin.classList.add('active');
+        }
+
+        tabPatient.addEventListener('click', () => setTab('patient'));
+        tabDoctor.addEventListener('click', () => setTab('doctor'));
+        tabAdmin.addEventListener('click', () => setTab('admin'));
+
+        toggleBtn.addEventListener('click', () => {
+            isRegister = !isRegister;
+            if (isRegister) {
+                // Switch to Register Mode
+                cardContainer.classList.add('register-mode');
+                submitBtn.textContent = 'Register';
+                toggleBtn.textContent = 'Already have an account? Login';
+                
+                // Make new fields required for registration
+                nameInput.setAttribute('required', 'true');
+                phoneInput.setAttribute('required', 'true');
+                confirmPassInput.setAttribute('required', 'true');
+            } else {
+                // Switch back to Login Mode
+                cardContainer.classList.remove('register-mode');
+                submitBtn.textContent = 'Login';
+                toggleBtn.textContent = 'New user? Register';
+                
+                // Remove required status since they are hidden in login
+                nameInput.removeAttribute('required');
+                phoneInput.removeAttribute('required');
+                confirmPassInput.removeAttribute('required');
+            }
+        });
+
+        authForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (activeTab === 'patient') window.location.href = 'PatientDashboard.html';
+            else if (activeTab === 'doctor') window.location.href = 'DoctorDashboard.html';
+            else window.location.href = 'AdminDashboard.html';
+        });
+    </script>
+</body>
+</html>

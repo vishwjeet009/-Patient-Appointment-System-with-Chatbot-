@@ -1,0 +1,832 @@
+<!-- HealthCare Patient AI Chatbot Widget -->
+<style>
+    .hc-chatbot-launcher {
+        position: fixed;
+        right: 24px;
+        bottom: 24px;
+        z-index: 1200;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: linear-gradient(135deg, #4A90E2, #357abd);
+        color: #ffffff;
+        border: none;
+        border-radius: 9999px;
+        padding: 13px 20px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow: 0 10px 25px rgba(74, 144, 226, 0.35);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hc-chatbot-launcher:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 14px 28px rgba(74, 144, 226, 0.45);
+    }
+    .hc-chatbot-launcher.hc-hidden {
+        display: none;
+    }
+    .hc-chatbot-pulse {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #50C878;
+        box-shadow: 0 0 0 3px rgba(80, 200, 120, 0.35);
+    }
+
+    .hc-chatbot-panel {
+        position: fixed;
+        right: 24px;
+        bottom: 24px;
+        width: 400px;
+        max-width: calc(100vw - 24px);
+        height: 580px;
+        max-height: calc(100vh - 36px);
+        background: #ffffff;
+        border-radius: 16px;
+        box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+        border: 1px solid #e5e7eb;
+        display: none;
+        flex-direction: column;
+        overflow: hidden;
+        z-index: 1250;
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .hc-chatbot-panel.hc-open {
+        display: flex;
+    }
+
+    .hc-chatbot-header {
+        background: linear-gradient(135deg, #4A90E2, #357abd);
+        color: #ffffff;
+        padding: 14px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-shrink: 0;
+    }
+    .hc-chatbot-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .hc-chatbot-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    .hc-chatbot-title {
+        font-size: 15px;
+        font-weight: 600;
+        line-height: 1.2;
+    }
+    .hc-chatbot-subtitle {
+        font-size: 11px;
+        opacity: 0.9;
+        margin-top: 2px;
+    }
+    .hc-chatbot-header-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .hc-chatbot-icon-btn {
+        background: rgba(255, 255, 255, 0.16);
+        color: #ffffff;
+        border: none;
+        border-radius: 8px;
+        width: 30px;
+        height: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background 0.15s;
+    }
+    .hc-chatbot-icon-btn:hover {
+        background: rgba(255, 255, 255, 0.28);
+    }
+
+    .hc-chatbot-messages {
+        flex: 1;
+        overflow-y: auto;
+        padding: 16px;
+        background: #f8fafc;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .hc-msg-row {
+        display: flex;
+        flex-direction: column;
+        max-width: 88%;
+    }
+    .hc-msg-row.hc-user {
+        align-self: flex-end;
+        align-items: flex-end;
+    }
+    .hc-msg-row.hc-bot {
+        align-self: flex-start;
+        align-items: flex-start;
+    }
+
+    .hc-msg-bubble {
+        padding: 10px 14px;
+        border-radius: 14px;
+        font-size: 13.5px;
+        line-height: 1.5;
+        word-wrap: break-word;
+    }
+    .hc-msg-row.hc-user .hc-msg-bubble {
+        background: #4A90E2;
+        color: #ffffff;
+        border-bottom-right-radius: 4px;
+    }
+    .hc-msg-row.hc-bot .hc-msg-bubble {
+        background: #ffffff;
+        color: #1f2937;
+        border: 1px solid #e5e7eb;
+        border-bottom-left-radius: 4px;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+    .hc-msg-bubble ul {
+        margin: 6px 0 6px 18px;
+    }
+    .hc-msg-bubble li {
+        margin-bottom: 3px;
+    }
+    .hc-msg-bubble p + p {
+        margin-top: 6px;
+    }
+
+    .hc-cards-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 8px;
+        width: 100%;
+    }
+    .hc-chat-card {
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 12.5px;
+        color: #1f2937;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+    .hc-card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 4px;
+    }
+    .hc-card-title {
+        font-weight: 600;
+        font-size: 13.5px;
+        color: #111827;
+    }
+    .hc-card-sub {
+        color: #6b7280;
+        font-size: 12px;
+        margin-bottom: 4px;
+    }
+    .hc-card-meta {
+        color: #374151;
+        font-size: 12px;
+        line-height: 1.45;
+    }
+    .hc-card-reason {
+        margin-top: 6px;
+        padding: 6px 8px;
+        border-radius: 6px;
+        background: #fef2f2;
+        color: #991b1b;
+        font-size: 11.5px;
+    }
+    .hc-badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 9999px;
+        font-size: 11px;
+        font-weight: 600;
+        flex-shrink: 0;
+    }
+    .hc-badge-confirmed, .hc-badge-active {
+        background: #d1fae5;
+        color: #065f46;
+    }
+    .hc-badge-pending {
+        background: #fef3c7;
+        color: #92400e;
+    }
+    .hc-badge-cancelled {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+    .hc-slots-preview {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-top: 6px;
+    }
+    .hc-slot-tag {
+        background: #eff6ff;
+        color: #1d4ed8;
+        border: 1px solid #bfdbfe;
+        border-radius: 6px;
+        padding: 2px 6px;
+        font-size: 11px;
+        font-weight: 500;
+    }
+
+    .hc-suggestions-wrap {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+    }
+    .hc-suggestion-btn {
+        background: #ffffff;
+        color: #2563eb;
+        border: 1px solid #bfdbfe;
+        border-radius: 9999px;
+        padding: 6px 12px;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.15s;
+    }
+    .hc-suggestion-btn:hover {
+        background: #4A90E2;
+        color: #ffffff;
+        border-color: #4A90E2;
+    }
+    .hc-suggestion-btn.hc-primary-chip {
+        background: #10b981;
+        color: #ffffff;
+        border-color: #10b981;
+    }
+    .hc-suggestion-btn.hc-primary-chip:hover {
+        background: #059669;
+    }
+
+    .hc-date-picker-box {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        margin-top: 8px;
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        padding: 8px;
+    }
+    .hc-date-picker-box input[type="date"] {
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        padding: 5px 8px;
+        font-size: 12.5px;
+        flex: 1;
+        min-width: 0;
+    }
+    .hc-date-picker-box button {
+        background: #4A90E2;
+        color: #ffffff;
+        border: none;
+        border-radius: 6px;
+        padding: 6px 10px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .hc-typing {
+        display: inline-flex;
+        gap: 4px;
+        padding: 4px 2px;
+    }
+    .hc-typing span {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #9ca3af;
+        animation: hcBounce 1.2s infinite ease-in-out;
+    }
+    .hc-typing span:nth-child(2) { animation-delay: 0.15s; }
+    .hc-typing span:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes hcBounce {
+        0%, 80%, 100% { transform: scale(0.7); opacity: 0.5; }
+        40% { transform: scale(1); opacity: 1; }
+    }
+
+    .hc-chatbot-form {
+        display: flex;
+        gap: 8px;
+        padding: 12px;
+        background: #ffffff;
+        border-top: 1px solid #e5e7eb;
+        flex-shrink: 0;
+    }
+    .hc-chatbot-input {
+        flex: 1;
+        border: 1px solid #d1d5db;
+        border-radius: 9999px;
+        padding: 10px 14px;
+        font-size: 13.5px;
+        outline: none;
+        min-width: 0;
+    }
+    .hc-chatbot-input:focus {
+        border-color: #4A90E2;
+        box-shadow: 0 0 0 2px rgba(74, 144, 226, 0.18);
+    }
+    .hc-chatbot-send {
+        background: #4A90E2;
+        color: #ffffff;
+        border: none;
+        border-radius: 9999px;
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: background 0.15s;
+    }
+    .hc-chatbot-send:hover {
+        background: #3a7bc8;
+    }
+    .hc-chatbot-send:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+</style>
+
+<div id="hc-chatbot-root">
+    {% csrf_token %}
+    <button type="button" id="hc-chatbot-launcher" class="hc-chatbot-launcher" aria-label="Open HealthCare AI Assistant">
+        <span class="hc-chatbot-pulse"></span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 8V4H8"/>
+            <rect width="16" height="12" x="4" y="8" rx="2"/>
+            <path d="M2 14h2"/>
+            <path d="M20 14h2"/>
+            <path d="M15 13v2"/>
+            <path d="M9 13v2"/>
+        </svg>
+        <span>AI Health Assistant</span>
+    </button>
+
+    <section id="hc-chatbot-panel" class="hc-chatbot-panel" aria-label="HealthCare AI Assistant">
+        <header class="hc-chatbot-header">
+            <div class="hc-chatbot-title-wrap">
+                <div class="hc-chatbot-avatar" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 8V4H8"/>
+                        <rect width="16" height="12" x="4" y="8" rx="2"/>
+                        <path d="M15 13v2"/>
+                        <path d="M9 13v2"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="hc-chatbot-title">HealthCare AI Assistant</div>
+                    <div class="hc-chatbot-subtitle">Booking, Status, Doctors &amp; Hospital Info</div>
+                </div>
+            </div>
+            <div class="hc-chatbot-header-actions">
+                <button type="button" id="hc-chatbot-reset" class="hc-chatbot-icon-btn" title="New Conversation" aria-label="New Conversation">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                        <path d="M3 3v5h5"/>
+                    </svg>
+                </button>
+                <button type="button" id="hc-chatbot-close" class="hc-chatbot-icon-btn" title="Close" aria-label="Close Chat">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 6 6 18"/>
+                        <path d="m6 6 12 12"/>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <div id="hc-chatbot-messages" class="hc-chatbot-messages"></div>
+
+        <form id="hc-chatbot-form" class="hc-chatbot-form">
+            <input type="text" id="hc-chatbot-input" class="hc-chatbot-input" placeholder="Ask about booking, status, doctors..." autocomplete="off" />
+            <button type="submit" id="hc-chatbot-send" class="hc-chatbot-send" aria-label="Send message">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m22 2-7 20-4-9-9-4Z"/>
+                    <path d="M22 2 11 13"/>
+                </svg>
+            </button>
+        </form>
+    </section>
+</div>
+
+<script>
+(function () {
+    const API_URL = "{% url 'patient_chatbot_api' %}";
+    const RESET_URL = "{% url 'patient_chatbot_reset' %}";
+    const DASHBOARD_URL = "{% url 'patient_dashboard' %}";
+
+    const root = document.getElementById('hc-chatbot-root');
+    const launcher = document.getElementById('hc-chatbot-launcher');
+    const panel = document.getElementById('hc-chatbot-panel');
+    const closeBtn = document.getElementById('hc-chatbot-close');
+    const resetBtn = document.getElementById('hc-chatbot-reset');
+    const messagesEl = document.getElementById('hc-chatbot-messages');
+    const form = document.getElementById('hc-chatbot-form');
+    const inputEl = document.getElementById('hc-chatbot-input');
+    const sendBtn = document.getElementById('hc-chatbot-send');
+
+    let isInitialized = false;
+    let isBusy = false;
+
+    function getCsrfToken() {
+        const input = root.querySelector('input[name="csrfmiddlewaretoken"]');
+        if (input && input.value) return input.value;
+        const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+        return match ? decodeURIComponent(match[1]) : '';
+    }
+
+    function appendFormattedLine(parent, line) {
+        // Safely render **bold** and _italic_ segments without raw HTML injection
+        const tokenRegex = /(\*\*[^*]+\*\*|_[^_]+_)/g;
+        let lastIdx = 0;
+        let match;
+        while ((match = tokenRegex.exec(line)) !== null) {
+            if (match.index > lastIdx) {
+                parent.appendChild(document.createTextNode(line.slice(lastIdx, match.index)));
+            }
+            const token = match[0];
+            if (token.startsWith('**') && token.endsWith('**')) {
+                const strong = document.createElement('strong');
+                strong.textContent = token.slice(2, -2);
+                parent.appendChild(strong);
+            } else if (token.startsWith('_') && token.endsWith('_')) {
+                const em = document.createElement('em');
+                em.textContent = token.slice(1, -1);
+                parent.appendChild(em);
+            }
+            lastIdx = tokenRegex.lastIndex;
+        }
+        if (lastIdx < line.length) {
+            parent.appendChild(document.createTextNode(line.slice(lastIdx)));
+        }
+    }
+
+    function renderFormattedText(container, text) {
+        const lines = (text || '').split('\n');
+        let currentList = null;
+
+        lines.forEach(rawLine => {
+            const trimmed = rawLine.trim();
+            if (trimmed.startsWith('- ')) {
+                if (!currentList) {
+                    currentList = document.createElement('ul');
+                    container.appendChild(currentList);
+                }
+                const li = document.createElement('li');
+                appendFormattedLine(li, trimmed.slice(2));
+                currentList.appendChild(li);
+            } else {
+                currentList = null;
+                if (trimmed === '') {
+                    return;
+                }
+                const p = document.createElement('p');
+                appendFormattedLine(p, rawLine);
+                container.appendChild(p);
+            }
+        });
+    }
+
+    function statusBadgeClass(status) {
+        const s = (status || '').toLowerCase();
+        if (s === 'confirmed' || s === 'active') return 'hc-badge-confirmed';
+        if (s === 'cancelled') return 'hc-badge-cancelled';
+        return 'hc-badge-pending';
+    }
+
+    function renderCards(cards) {
+        if (!Array.isArray(cards) || cards.length === 0) return null;
+        const wrap = document.createElement('div');
+        wrap.className = 'hc-cards-wrap';
+
+        cards.forEach(card => {
+            const el = document.createElement('div');
+            el.className = 'hc-chat-card';
+
+            if (card.type === 'appointment') {
+                const top = document.createElement('div');
+                top.className = 'hc-card-top';
+                const title = document.createElement('div');
+                title.className = 'hc-card-title';
+                title.textContent = card.doctor;
+                const badge = document.createElement('span');
+                badge.className = 'hc-badge ' + statusBadgeClass(card.status);
+                badge.textContent = card.status;
+                top.appendChild(title);
+                top.appendChild(badge);
+                el.appendChild(top);
+
+                const sub = document.createElement('div');
+                sub.className = 'hc-card-sub';
+                sub.textContent = card.specialization || 'Specialist';
+                el.appendChild(sub);
+
+                const meta = document.createElement('div');
+                meta.className = 'hc-card-meta';
+                meta.textContent = `${card.date} at ${card.time}`;
+                el.appendChild(meta);
+
+                if (card.status_reason && card.status !== 'Confirmed') {
+                    const reasonBox = document.createElement('div');
+                    reasonBox.className = 'hc-card-reason';
+                    const lbl = document.createElement('strong');
+                    lbl.textContent = 'Reason: ';
+                    reasonBox.appendChild(lbl);
+                    reasonBox.appendChild(document.createTextNode(card.status_reason));
+                    el.appendChild(reasonBox);
+                }
+            } else if (card.type === 'doctor') {
+                const top = document.createElement('div');
+                top.className = 'hc-card-top';
+                const title = document.createElement('div');
+                title.className = 'hc-card-title';
+                title.textContent = card.name;
+                const badge = document.createElement('span');
+                badge.className = 'hc-badge hc-badge-active';
+                badge.textContent = 'Available';
+                top.appendChild(title);
+                top.appendChild(badge);
+                el.appendChild(top);
+
+                const sub = document.createElement('div');
+                sub.className = 'hc-card-sub';
+                sub.textContent = `${card.specialization} • ${card.date}`;
+                el.appendChild(sub);
+
+                if (Array.isArray(card.open_slots) && card.open_slots.length > 0) {
+                    const slotsWrap = document.createElement('div');
+                    slotsWrap.className = 'hc-slots-preview';
+                    card.open_slots.slice(0, 4).forEach(slot => {
+                        const tag = document.createElement('span');
+                        tag.className = 'hc-slot-tag';
+                        tag.textContent = slot;
+                        slotsWrap.appendChild(tag);
+                    });
+                    if (card.open_slots.length > 4) {
+                        const more = document.createElement('span');
+                        more.className = 'hc-slot-tag';
+                        more.textContent = `+${card.open_slots.length - 4} more`;
+                        slotsWrap.appendChild(more);
+                    }
+                    el.appendChild(slotsWrap);
+                }
+            } else if (card.type === 'booking_summary') {
+                const title = document.createElement('div');
+                title.className = 'hc-card-title';
+                title.style.marginBottom = '6px';
+                title.textContent = 'Appointment Summary';
+                el.appendChild(title);
+
+                const rows = [
+                    ['Doctor', `${card.doctor} (${card.specialization})`],
+                    ['Date', card.date],
+                    ['Time', card.time],
+                    ['Reason', card.reason],
+                ];
+                rows.forEach(([k, v]) => {
+                    const row = document.createElement('div');
+                    row.className = 'hc-card-meta';
+                    const b = document.createElement('strong');
+                    b.textContent = `${k}: `;
+                    row.appendChild(b);
+                    row.appendChild(document.createTextNode(v));
+                    el.appendChild(row);
+                });
+            }
+
+            wrap.appendChild(el);
+        });
+        return wrap;
+    }
+
+    function renderBotMessage(data) {
+        const row = document.createElement('div');
+        row.className = 'hc-msg-row hc-bot';
+
+        const bubble = document.createElement('div');
+        bubble.className = 'hc-msg-bubble';
+        renderFormattedText(bubble, data.reply || data.text || '');
+        row.appendChild(bubble);
+
+        const cardsEl = renderCards(data.cards);
+        if (cardsEl) {
+            row.appendChild(cardsEl);
+        }
+
+        if (data.input_type === 'date') {
+            const pickerBox = document.createElement('div');
+            pickerBox.className = 'hc-date-picker-box';
+            const dateInput = document.createElement('input');
+            dateInput.type = 'date';
+            dateInput.min = new Date().toISOString().split('T')[0];
+            const pickBtn = document.createElement('button');
+            pickBtn.type = 'button';
+            pickBtn.textContent = 'Select';
+            pickBtn.addEventListener('click', () => {
+                if (!dateInput.value) return;
+                sendMessage(dateInput.value, `select_date:${dateInput.value}`);
+            });
+            pickerBox.appendChild(dateInput);
+            pickerBox.appendChild(pickBtn);
+            row.appendChild(pickerBox);
+        }
+
+        if (Array.isArray(data.suggestions) && data.suggestions.length > 0) {
+            const sugWrap = document.createElement('div');
+            sugWrap.className = 'hc-suggestions-wrap';
+            data.suggestions.forEach(s => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'hc-suggestion-btn';
+                if (s.action === 'confirm_booking') {
+                    btn.className += ' hc-primary-chip';
+                }
+                btn.textContent = s.label;
+                btn.addEventListener('click', () => {
+                    sendMessage(s.value || s.label, s.action || '');
+                });
+                sugWrap.appendChild(btn);
+            });
+            if (data.booking_created) {
+                const dashBtn = document.createElement('button');
+                dashBtn.type = 'button';
+                dashBtn.className = 'hc-suggestion-btn hc-primary-chip';
+                dashBtn.textContent = 'Refresh Dashboard';
+                dashBtn.addEventListener('click', () => {
+                    window.location.href = DASHBOARD_URL;
+                });
+                sugWrap.appendChild(dashBtn);
+            }
+            row.appendChild(sugWrap);
+        }
+
+        messagesEl.appendChild(row);
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function renderUserMessage(text) {
+        const row = document.createElement('div');
+        row.className = 'hc-msg-row hc-user';
+        const bubble = document.createElement('div');
+        bubble.className = 'hc-msg-bubble';
+        bubble.textContent = text;
+        row.appendChild(bubble);
+        messagesEl.appendChild(row);
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function showTyping() {
+        const row = document.createElement('div');
+        row.className = 'hc-msg-row hc-bot';
+        row.id = 'hc-typing-row';
+        const bubble = document.createElement('div');
+        bubble.className = 'hc-msg-bubble';
+        const dots = document.createElement('div');
+        dots.className = 'hc-typing';
+        dots.innerHTML = '<span></span><span></span><span></span>';
+        bubble.appendChild(dots);
+        row.appendChild(bubble);
+        messagesEl.appendChild(row);
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function hideTyping() {
+        const el = document.getElementById('hc-typing-row');
+        if (el) el.remove();
+    }
+
+    async function loadChatState() {
+        if (isInitialized) return;
+        isInitialized = true;
+        try {
+            const resp = await fetch(API_URL, { credentials: 'same-origin' });
+            if (!resp.ok) throw new Error('Failed to load');
+            const data = await resp.json();
+            messagesEl.innerHTML = '';
+            if (Array.isArray(data.history) && data.history.length > 0) {
+                data.history.forEach(item => {
+                    if (item.sender === 'user') {
+                        renderUserMessage(item.text);
+                    } else {
+                        renderBotMessage(item);
+                    }
+                });
+            } else if (data.welcome) {
+                renderBotMessage(data.welcome);
+            }
+        } catch (err) {
+            renderBotMessage({
+                reply: 'Unable to load assistant right now. Please refresh and try again.'
+            });
+        }
+    }
+
+    async function sendMessage(text, action = '') {
+        const trimmed = (text || '').trim();
+        if ((!trimmed && !action) || isBusy) return;
+
+        isBusy = true;
+        sendBtn.disabled = true;
+        if (trimmed) {
+            renderUserMessage(trimmed);
+        }
+        inputEl.value = '';
+        showTyping();
+
+        try {
+            const resp = await fetch(API_URL, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCsrfToken(),
+                },
+                body: JSON.stringify({ message: trimmed, action: action }),
+            });
+            hideTyping();
+            if (!resp.ok) {
+                throw new Error('Request failed');
+            }
+            const data = await resp.json();
+            renderBotMessage(data);
+        } catch (err) {
+            hideTyping();
+            renderBotMessage({
+                reply: 'Sorry, something went wrong while processing your request. Please try again.'
+            });
+        } finally {
+            isBusy = false;
+            sendBtn.disabled = false;
+            inputEl.focus();
+        }
+    }
+
+    async function resetChat() {
+        if (isBusy) return;
+        isBusy = true;
+        try {
+            const resp = await fetch(RESET_URL, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'X-CSRFToken': getCsrfToken() },
+            });
+            if (!resp.ok) throw new Error('Reset failed');
+            const data = await resp.json();
+            messagesEl.innerHTML = '';
+            renderBotMessage(data);
+        } catch (err) {
+            renderBotMessage({ reply: 'Could not reset conversation. Please try again.' });
+        } finally {
+            isBusy = false;
+        }
+    }
+
+    function openChatbot() {
+        panel.classList.add('hc-open');
+        launcher.classList.add('hc-hidden');
+        loadChatState();
+        setTimeout(() => inputEl.focus(), 50);
+    }
+
+    function closeChatbot() {
+        panel.classList.remove('hc-open');
+        launcher.classList.remove('hc-hidden');
+    }
+
+    launcher.addEventListener('click', openChatbot);
+    closeBtn.addEventListener('click', closeChatbot);
+    resetBtn.addEventListener('click', resetChat);
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        sendMessage(inputEl.value);
+    });
+
+    window.openHealthCareChatbot = openChatbot;
+    window.sendChatbotPrompt = function (text, action = '') {
+        openChatbot();
+        sendMessage(text, action);
+    };
+})();
+</script>

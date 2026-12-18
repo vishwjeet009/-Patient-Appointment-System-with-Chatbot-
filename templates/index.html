@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HealthCare - Login & Registration</title>
+    
+    <style>
+        :root {
+            --primary: #4A90E2;
+            --primary-hover: #3a7bc8;
+            --bg-gray: #f9fafb;
+            --text-main: #1f2937;
+            --text-muted: #4b5563;
+            --border: #d1d5db;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg-gray); display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 1rem; }
+        .login-card { background: white; width: 100%; max-width: 448px; padding: 2rem; border-radius: 0.5rem; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+        .header { text-align: center; margin-bottom: 2rem; }
+        .header h1 { font-size: 1.875rem; color: var(--primary); margin-bottom: 0.5rem; }
+        .header p { color: var(--text-muted); }
+        
+        /* Tabs */
+        .tabs { display: flex; border-bottom: 1px solid #e5e7eb; margin-bottom: 1.5rem; }
+        .tab { flex: 1; padding: 0.75rem 0; text-align: center; cursor: pointer; background: none; border: none; color: #6b7280; font-size: 1rem; transition: all 0.2s; border-bottom: 2px solid transparent; }
+        .tab.active { border-bottom-color: var(--primary); color: var(--primary); }
+
+        .form-group { margin-bottom: 1rem; }
+        label { display: block; color: #374151; margin-bottom: 0.5rem; font-size: 0.875rem; }
+        input { width: 100%; padding: 0.5rem 1rem; border: 1px solid var(--border); border-radius: 0.5rem; font-size: 1rem; outline: none; transition: ring 0.2s; }
+        input:focus { ring: 2px solid var(--primary); border-color: var(--primary); box-shadow: 0 0 0 2px rgba(74, 144, 226, 0.2); }
+        .btn-submit { width: 100%; background-color: var(--primary); color: white; padding: 0.75rem; border-radius: 0.5rem; border: none; font-weight: 500; cursor: pointer; margin-bottom: 0.75rem; margin-top: 0.5rem; transition: background 0.2s; }
+        .btn-submit:hover { background-color: var(--primary-hover); }
+        .btn-toggle { width: 100%; background-color: white; color: var(--primary); padding: 0.75rem; border: 1px solid var(--primary); border-radius: 0.5rem; font-weight: 500; cursor: pointer; transition: background 0.2s; }
+        .btn-toggle:hover { background-color: #f9fafb; }
+        
+        #register-fields { display: none; }
+        #specialization-field { display: none; }
+        .register-mode #register-fields { display: block; }
+        .register-mode.doctor-tab #specialization-field { display: block; }
+
+        .error-msg { color: #ef4444; background: #fee2e2; padding: 10px; border-radius: 5px; margin-bottom: 15px; text-align: center; font-size: 14px;}
+
+        /* Quick Demo Login */
+        .demo-section { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid #e5e7eb; }
+        .demo-heading { text-align: center; font-size: 0.8125rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.35rem; }
+        .demo-sub { text-align: center; font-size: 0.8rem; color: #6b7280; margin-bottom: 0.85rem; }
+        .demo-form { margin: 0; }
+        .btn-demo { width: 100%; padding: 0.7rem 0.75rem; border-radius: 0.5rem; border: 1px solid var(--primary); background-color: #eff6ff; color: #1e40af; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+        .btn-demo:hover { background-color: var(--primary); color: #ffffff; border-color: var(--primary); }
+        .demo-creds { margin-top: 0.75rem; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 0.5rem; padding: 0.65rem 0.75rem; font-size: 0.75rem; color: var(--text-muted); }
+        .demo-cred-row { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+        .demo-cred-email { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text-main); word-break: break-all; }
+        .btn-fill { background: none; border: none; color: var(--primary); font-size: 0.75rem; font-weight: 600; cursor: pointer; flex-shrink: 0; }
+        .btn-fill:hover { text-decoration: underline; }
+        .demo-pass-note { margin-top: 0.4rem; text-align: center; font-size: 0.75rem; color: #6b7280; }
+        .demo-pass-note code { background: #e5e7eb; padding: 0.1rem 0.35rem; border-radius: 0.25rem; color: var(--text-main); }
+    </style>
+</head>
+<body>
+    <div class="login-card" id="card-container">
+        <div class="header">
+            <h1>HealthCare Portal</h1>
+            <p>Manage your appointments</p>
+        </div>
+        
+        <div class="tabs">
+            <button type="button" class="tab active" data-role="Patient" onclick="setTab('Patient')">Patient</button>
+            <button type="button" class="tab" data-role="Doctor" onclick="setTab('Doctor')">Doctor</button>
+            <button type="button" class="tab" data-role="Admin" onclick="setTab('Admin')">Admin</button>
+        </div>
+
+        {% if error %}
+        <div class="error-msg">{{ error }}</div>
+        {% endif %}
+
+        <form id="auth-form" method="POST" action="{% url 'login' %}">
+            {% csrf_token %}
+            <input type="hidden" id="role-input" name="role" value="Patient">
+            
+            <div id="register-fields">
+                <div class="form-group">
+                    <label for="first_name">First Name</label>
+                    <input type="text" id="first_name" name="first_name" placeholder="First Name">
+                </div>
+                <div class="form-group">
+                    <label for="last_name">Last Name</label>
+                    <input type="text" id="last_name" name="last_name" placeholder="Last Name">
+                </div>
+                
+                <div class="form-group" id="specialization-field">
+                    <label for="specialization">Specialization</label>
+                    <input type="text" id="specialization" name="specialization" placeholder="e.g. Cardiologist">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" placeholder="Enter your email" required>
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" placeholder="Enter your password" required>
+            </div>
+            
+            <button type="submit" class="btn-submit" id="submit-btn">Login</button>
+            <button type="button" class="btn-toggle" id="toggle-mode-btn">New user? Register as Patient</button>
+        </form>
+
+        {% if demo_login_enabled and demo_account %}
+        <div class="demo-section">
+            <div class="demo-heading">Patient Demo Access</div>
+            <p class="demo-sub">Explore the patient portal in one click — no signup needed</p>
+            <form method="POST" action="{% url 'demo_login' %}" class="demo-form">
+                {% csrf_token %}
+                <input type="hidden" name="role" value="Patient">
+                <button type="submit" class="btn-demo">
+                    Login as Demo Patient
+                </button>
+            </form>
+
+            <div class="demo-creds">
+                <div class="demo-cred-row">
+                    <span><strong>Email:</strong> <span class="demo-cred-email">{{ demo_account.email }}</span></span>
+                    <button type="button" class="btn-fill" onclick="fillDemoCredentials('{{ demo_account.role }}', '{{ demo_account.email|escapejs }}', '{{ demo_account.password|escapejs }}')">Fill</button>
+                </div>
+                <div class="demo-pass-note">Password: <code>{{ demo_account.password }}</code></div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        let isRegister = false;
+        let currentRole = "Patient";
+        
+        const cardContainer = document.getElementById('card-container');
+        const authForm = document.getElementById('auth-form');
+        const submitBtn = document.getElementById('submit-btn');
+        const toggleBtn = document.getElementById('toggle-mode-btn');
+        const roleInput = document.getElementById('role-input');
+        
+        const fNameInput = document.getElementById('first_name');
+        const lNameInput = document.getElementById('last_name');
+        const specInput = document.getElementById('specialization');
+
+        function updateUI() {
+            if (isRegister) {
+                cardContainer.classList.add('register-mode');
+                if (currentRole === 'Doctor') {
+                    cardContainer.classList.add('doctor-tab');
+                    specInput.setAttribute('required', 'true');
+                } else {
+                    cardContainer.classList.remove('doctor-tab');
+                    specInput.removeAttribute('required');
+                }
+                
+                submitBtn.textContent = 'Register';
+                toggleBtn.textContent = 'Already have an account? Login';
+                authForm.action = "{% url 'register' %}";
+                fNameInput.setAttribute('required', 'true');
+                lNameInput.setAttribute('required', 'true');
+            } else {
+                cardContainer.classList.remove('register-mode');
+                cardContainer.classList.remove('doctor-tab');
+                submitBtn.textContent = 'Login';
+                toggleBtn.textContent = 'New user? Register as ' + currentRole;
+                authForm.action = "{% url 'login' %}";
+                fNameInput.removeAttribute('required');
+                lNameInput.removeAttribute('required');
+                specInput.removeAttribute('required');
+            }
+        }
+
+        function setTab(role) {
+            currentRole = role;
+            roleInput.value = role;
+            
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelector(`.tab[data-role="${role}"]`).classList.add('active');
+            
+            if (!isRegister) {
+                toggleBtn.textContent = 'New user? Register as ' + role;
+            }
+            updateUI();
+        }
+
+        toggleBtn.addEventListener('click', () => {
+            isRegister = !isRegister;
+            updateUI();
+        });
+
+        function fillDemoCredentials(role, email, password) {
+            isRegister = false;
+            setTab(role);
+            document.getElementById('email').value = email;
+            document.getElementById('password').value = password;
+            document.getElementById('email').focus();
+        }
+    </script>
+</body>
+</html>

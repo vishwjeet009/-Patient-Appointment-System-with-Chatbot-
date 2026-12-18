@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HealthCare - Patient Dashboard</title>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root { --primary: #4A90E2; --primary-hover: #3a7bc8; --success: #50C878; --bg-gray: #f9fafb; --text-main: #1f2937; --text-muted: #6b7280; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+        body { background-color: var(--bg-gray); color: var(--text-main); min-height: 100vh; }
+        nav { background: white; box-shadow: 0 1px 2px rgba(0,0,0,0.05); height: 64px; display: flex; align-items: center; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; width: 100%; }
+        .nav-content { display: flex; justify-content: space-between; align-items: center; }
+        .logo { color: var(--primary); font-size: 24px; font-weight: bold; }
+        .nav-right { display: flex; gap: 24px; align-items: center; }
+        .user-info, .logout-btn { display: flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: 14px; }
+        .logout-btn { background: none; border: none; cursor: pointer; transition: color 0.2s; }
+        .logout-btn:hover { color: var(--text-main); }
+        main { padding: 40px 0; }
+        .welcome-section { margin-bottom: 32px; }
+        .welcome-section h2 { font-size: 30px; margin-bottom: 8px; }
+        .btn-book { background-color: var(--primary); color: white; padding: 16px 32px; border-radius: 8px; border: none; font-size: 18px; font-weight: 500; cursor: pointer; margin-bottom: 32px; transition: background 0.2s; }
+        .btn-book:hover { background-color: var(--primary-hover); }
+        .action-row { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 32px; }
+        .action-row .btn-book { margin-bottom: 0; }
+        .btn-ai { background-color: white; color: var(--primary); border: 1.5px solid var(--primary); padding: 16px 28px; border-radius: 8px; font-size: 18px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s; }
+        .btn-ai:hover { background-color: rgba(74, 144, 226, 0.08); }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 24px; margin-bottom: 40px; }
+        .stat-card { background: white; padding: 24px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); display: flex; align-items: center; gap: 16px; }
+        .icon-box { padding: 12px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+        .bg-blue-light { background: rgba(74, 144, 226, 0.1); color: var(--primary); }
+        .bg-green-light { background: rgba(80, 200, 120, 0.1); color: var(--success); }
+        .stat-info p:first-child { color: var(--text-muted); font-size: 14px; }
+        .stat-info p:last-child { font-size: 24px; font-weight: bold; }
+        .section-title { font-size: 24px; margin-bottom: 20px; }
+        .appointment-list { display: flex; flex-direction: column; gap: 16px; margin-bottom: 40px; }
+        .appointment-card { background: white; padding: 24px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: flex-start; }
+        .doc-name { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+        .spec { color: var(--text-muted); margin-bottom: 12px; }
+        .meta-info { display: flex; gap: 20px; color: var(--text-muted); font-size: 14px; }
+        .meta-item { display: flex; align-items: center; gap: 6px; }
+        .badge { padding: 6px 16px; border-radius: 20px; font-size: 14px; font-weight: 500; }
+        .badge-confirmed { background: rgba(80, 200, 120, 0.1); color: var(--success); }
+        .badge-pending { background: #fef3c7; color: #92400e; }
+        .badge-cancelled { background: #fee2e2; color: #991b1b; }
+        .badge-completed { background: #f3f4f6; color: var(--text-muted); }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="container nav-content">
+            <h1 class="logo">HealthCare</h1>
+            <div class="nav-right">
+                <div class="user-info"><i data-lucide="user" style="width: 20px;"></i><span>{{ request.user.first_name }} {{ request.user.last_name }}</span></div>
+                <form method="POST" action="{% url 'logout' %}" style="margin: 0;">
+                    {% csrf_token %}
+                    <button type="submit" class="logout-btn">
+                        <i data-lucide="log-out" style="width: 20px;"></i><span>Logout</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </nav>
+    <main class="container">
+        <div class="welcome-section">
+            <h2>Welcome, {{ request.user.first_name }} {{ request.user.last_name }}</h2>
+            <p>Manage your appointments and health records</p>
+        </div>
+        <div class="action-row">
+            <button class="btn-book" onclick="location.href='{% url 'doctor_listing' %}'">Book Appointment</button>
+            <button type="button" class="btn-ai" onclick="window.openHealthCareChatbot && window.openHealthCareChatbot()">
+                <i data-lucide="bot" style="width: 20px; height: 20px;"></i> Ask AI Assistant
+            </button>
+        </div>
+        <div class="stats-grid">
+            <div class="stat-card"><div class="icon-box bg-blue-light"><i data-lucide="calendar"></i></div><div class="stat-info"><p>Upcoming</p><p>{{ stats.upcoming_count }}</p></div></div>
+            <div class="stat-card"><div class="icon-box bg-blue-light"><i data-lucide="user"></i></div><div class="stat-info"><p>Doctors Available</p><p>{{ stats.doctors_count }}</p></div></div>
+        </div>
+        
+        <h3 class="section-title">Upcoming Appointments</h3>
+        <div class="appointment-list">
+            {% for app in upcoming_appointments %}
+            <div class="appointment-card">
+                <div>
+                    <div class="doc-name">Dr. {{ app.doctor.last_name }}</div>
+                    <div class="spec">{{ app.doctor.doctor_profile.specialization }}</div>
+                    <div class="meta-info">
+                        <div class="meta-item"><i data-lucide="calendar" style="width:16px"></i>{{ app.date }}</div>
+                        <div class="meta-item"><i data-lucide="clock" style="width:16px"></i>{{ app.time }}</div>
+                    </div>
+                    {% if app.status_reason and app.status != 'Confirmed' %}
+                    <div style="margin-top: 8px; color: #991b1b; font-size: 14px; background: #fee2e2; padding: 8px; border-radius: 6px;">
+                        <strong>Reason:</strong> {{ app.status_reason }}
+                    </div>
+                    {% endif %}
+                </div>
+                <span class="badge {% if app.status == 'Confirmed' %}badge-confirmed{% elif app.status == 'Cancelled' %}badge-cancelled{% else %}badge-pending{% endif %}">{{ app.status }}</span>
+            </div>
+            {% empty %}
+            <p style="color: var(--text-muted);">No upcoming appointments.</p>
+            {% endfor %}
+        </div>
+        
+        <h3 class="section-title">Past Appointments</h3>
+        <div class="appointment-list">
+            {% for app in past_appointments %}
+            <div class="appointment-card">
+                <div>
+                    <div class="doc-name">Dr. {{ app.doctor.last_name }}</div>
+                    <div class="spec">{{ app.doctor.doctor_profile.specialization }}</div>
+                    <div class="meta-info">
+                        <div class="meta-item"><i data-lucide="calendar" style="width:16px"></i>{{ app.date }}</div>
+                        <div class="meta-item"><i data-lucide="clock" style="width:16px"></i>{{ app.time }}</div>
+                    </div>
+                    {% if app.status_reason and app.status != 'Confirmed' %}
+                    <div style="margin-top: 8px; color: #991b1b; font-size: 14px; background: #fee2e2; padding: 8px; border-radius: 6px;">
+                        <strong>Reason:</strong> {{ app.status_reason }}
+                    </div>
+                    {% endif %}
+                </div>
+                <span class="badge {% if app.status == 'Confirmed' %}badge-confirmed{% elif app.status == 'Cancelled' %}badge-cancelled{% else %}badge-completed{% endif %}">{{ app.status }}</span>
+            </div>
+            {% empty %}
+            <p style="color: var(--text-muted);">No past appointments.</p>
+            {% endfor %}
+        </div>
+    </main>
+
+    {% include 'partials/patient_chatbot.html' %}
+
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+</html>
